@@ -1,0 +1,62 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "pullMyDesk",
+  "version": "1.0.0",
+  "identifier": "com.pullmeinenfinger.pullmydesk",
+  "build": {
+    "beforeDevCommand": "npm.cmd run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm.cmd run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "pullMyDesk",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 380,
+        "minHeight": 560,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "shortDescription": "100% Local-First PDF Editor, Document Scanner, Converter and 2D Infinite Canvas",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["pdf"],
+        "name": "PDF Document",
+        "description": "Portable Document Format (pullMyDesk)",
+        "mimeType": "application/pdf",
+        "role": "Editor"
+      },
+      {
+        "ext": ["pdfcanvas"],
+        "name": "pullMyDesk Sketch Board",
+        "description": "pullMyDesk 2D Infinite Sketch and Printout Board",
+        "mimeType": "application/x-pullmydesk-canvas",
+        "role": "Editor"
+      },
+      {
+        "ext": ["pdfvault"],
+        "name": "pullMyDesk Signature Vault",
+        "description": "AES-256-GCM Encrypted Signature Vault",
+        "mimeType": "application/x-pullmydesk-vault",
+        "role": "Editor"
+      }
+    ]
+  }
+}

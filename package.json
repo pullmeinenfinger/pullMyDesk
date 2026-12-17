@@ -1,0 +1,46 @@
+{
+  "name": "pullmydesk",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Local-first cross-platform PDF Editor for Windows, Web, and Android",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "icons:generate": "node scripts/generate-icons.mjs",
+    "licenses:generate": "node scripts/generate-notices.mjs",
+    "ocr:fetch-packs": "node scripts/fetch-ocr-packs.mjs",
+    "tauri:android:check": "node scripts/setup-android-intents.mjs --check",
+    "tauri:android:init": "tauri android init",
+    "tauri:android:intents": "node scripts/setup-android-intents.mjs",
+    "tauri:android:dev": "tauri android dev",
+    "tauri:android:build": "tauri android build --apk"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@tauri-apps/api": "^2.2.0",
+    "lucide-react": "^0.475.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "javascript-obfuscator": "^5.12.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^5.1.2"
+  }
+}
