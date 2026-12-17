@@ -1,5 +1,7 @@
 # pullMyDesk
 
+**DISCLAIMER:** This project and v0.1 beta is the vibecoded beta release. The app runs fine without issues. The project will remain as beta until the code is fully human-reviewed and optimised. The Model used for vibecoding is Gemini 4 Neon high.
+
 A **100% local-first, cross-platform PDF Editor, High-Contrast Document Scanner, Office Converter, Cryptographic Signer & 2D Infinite Canvas** built for **Windows Desktop**, **Web Browser (Offline PWA)**, and **Android Mobile** using **React + TypeScript + Vite + Rust + Tauri v2**.
 
 ## Complete Roadmap Features Implemented (Phases 1–21)
