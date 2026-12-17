@@ -273,10 +273,13 @@ for (const d of transitiveProd) {
   lines.push(`| \`${d.name}\` | \`${d.version}\` | \`${d.license}\` |`);
 }
 lines.push('');
-lines.push('## 3. Bundled Fonts & Offline OCR Assets (`public/`)');
+lines.push('## 3. Bundled Fonts, Icons & Offline OCR Assets (`public/`)');
 lines.push('');
 lines.push('| Asset | Version / Origin | License | Copyright |');
 lines.push('| :--- | :--- | :--- | :--- |');
+lines.push(
+  '| `public/icons/icon.svg`, `public/icons/*.png`, `src-tauri/icons/*`, app brand mark | Tabler Icons (`file-barcode`, filled) — https://tabler.io/icons/icon/file-barcode?style=filled | `MIT` | Copyright (c) 2020-2026 Paweł Kuna / Tabler Icons |'
+);
 lines.push(
   `| \`public/fonts/NotoSans-Regular.ttf\` | ${notoSans.version.split(';')[0]} | \`OFL-1.1\` | ${notoSans.copyright} |`
 );
@@ -388,6 +391,35 @@ for (const t of verbatimTargets) {
     lines.push('');
   }
 }
+
+lines.push('### Tabler Icons (`file-barcode` filled — `MIT`)');
+lines.push('');
+lines.push('Source: https://tabler.io/icons/icon/file-barcode?style=filled');
+lines.push('');
+lines.push('```text');
+lines.push('MIT License');
+lines.push('');
+lines.push('Copyright (c) 2020-2026 Paweł Kuna');
+lines.push('');
+lines.push('Permission is hereby granted, free of charge, to any person obtaining a copy');
+lines.push('of this software and associated documentation files (the "Software"), to deal');
+lines.push('in the Software without restriction, including without limitation the rights');
+lines.push('to use, copy, modify, merge, publish, distribute, sublicense, and/or sell');
+lines.push('copies of the Software, and to permit persons to whom the Software is');
+lines.push('furnished to do so, subject to the following conditions:');
+lines.push('');
+lines.push('The above copyright notice and this permission notice shall be included in all');
+lines.push('copies or substantial portions of the Software.');
+lines.push('');
+lines.push('THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR');
+lines.push('IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,');
+lines.push('FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE');
+lines.push('AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER');
+lines.push('LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,');
+lines.push('OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE');
+lines.push('SOFTWARE.');
+lines.push('```');
+lines.push('');
 
 lines.push('### Leptonica (bundled in `tesseract.js-core` WASM — `BSD-2-Clause`)');
 lines.push('');

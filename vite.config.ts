@@ -1,10 +1,64 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import JavaScriptObfuscator from 'javascript-obfuscator';
 
 const host = process.env.TAURI_DEV_HOST;
 
+function obfuscateAppChunks(): Plugin {
+  return {
+    name: 'pullmydesk-obfuscate-app-chunks',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      // Opt-in via ENABLE_OBFUSCATION=1 (off by default for open-source dev/CI builds)
+      if (process.env.ENABLE_OBFUSCATION !== '1') {
+        return;
+      }
+
+      for (const [fileName, output] of Object.entries(bundle)) {
+        if (output.type !== 'chunk' || !fileName.endsWith('.js')) {
+          continue;
+        }
+        // Leave large third-party vendor chunks untouched to preserve performance
+        // and avoid interfering with PDF.js / Tesseract.js internals.
+        if (output.name.startsWith('vendor-') || fileName.includes('vendor-')) {
+          continue;
+        }
+
+        const obfuscated = JavaScriptObfuscator.obfuscate(output.code, {
+          compact: true,
+          controlFlowFlattening: true,
+          controlFlowFlatteningThreshold: 0.35,
+          deadCodeInjection: false,
+          debugProtection: false,
+          disableConsoleOutput: false,
+          identifierNamesGenerator: 'hexadecimal',
+          ignoreImports: true,
+          numbersToExpressions: true,
+          renameGlobals: false,
+          renameProperties: false,
+          selfDefending: false,
+          simplify: true,
+          splitStrings: true,
+          splitStringsChunkLength: 10,
+          stringArray: true,
+          stringArrayCallsTransform: true,
+          stringArrayCallsTransformThreshold: 0.5,
+          stringArrayEncoding: ['base64'],
+          stringArrayRotate: true,
+          stringArrayShuffle: true,
+          stringArrayThreshold: 0.75,
+          target: 'browser',
+          unicodeEscapeSequence: false,
+        });
+
+        output.code = obfuscated.getObfuscatedCode();
+      }
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
-  plugins: [react()],
+  plugins: [react(), obfuscateAppChunks()],
   clearScreen: false,
   esbuild:
     command === 'build'

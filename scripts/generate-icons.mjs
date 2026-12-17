@@ -3,9 +3,10 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 /* ============================================================================
- * Zero-Dependency Anti-Aliased PNG Icon Generator for pullMyDesk
- * Produces PWA (192, 512, 512-maskable, 180 apple-touch) & Tauri (256, 512) PNGs
- * matching public/icons/icon.svg with 2x2 supersampling.
+ * Zero-Dependency Anti-Aliased PNG & ICO Icon Generator for pullMyDesk
+ * Produces PWA (192, 512, 512-maskable, 180 apple-touch) & Tauri
+ * (32, 128, 256, 512 PNG + multi-resolution Windows .ico) matching
+ * public/icons/icon.svg (Tabler file-barcode) with 2x2 supersampling.
  * ========================================================================== */
 
 const CRC_TABLE = (() => {
@@ -61,6 +62,36 @@ function encodeRgbaToPng(width, height, rgba) {
   ]);
 }
 
+function encodePngsToIco(entries) {
+  // Vista+ PNG-in-ICO container supporting 32, 64, 128, 256px crisp icons
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type 1 = ICO
+  header.writeUInt16LE(entries.length, 4);
+
+  const dirSize = entries.length * 16;
+  let offset = 6 + dirSize;
+  const dirBuffers = [];
+  const dataBuffers = [];
+
+  for (const { size, png } of entries) {
+    const dir = Buffer.alloc(16);
+    dir[0] = size >= 256 ? 0 : size;
+    dir[1] = size >= 256 ? 0 : size;
+    dir[2] = 0; // palette colors
+    dir[3] = 0; // reserved
+    dir.writeUInt16LE(1, 4); // color planes
+    dir.writeUInt16LE(32, 6); // bpp
+    dir.writeUInt32LE(png.length, 8);
+    dir.writeUInt32LE(offset, 12);
+    dirBuffers.push(dir);
+    dataBuffers.push(png);
+    offset += png.length;
+  }
+
+  return Buffer.concat([header, ...dirBuffers, ...dataBuffers]);
+}
+
 function sdRoundedBox(px, py, cx, cy, hw, hh, r) {
   const qx = Math.abs(px - cx) - hw + r;
   const qy = Math.abs(py - cy) - hh + r;
@@ -71,35 +102,45 @@ function lerp(a, b, t) {
   return a + (b - a) * Math.max(0, Math.min(1, t));
 }
 
-// Pre-sample the signature ink wave curve in 512x512 icon space
-const SIG_PTS = [];
-for (let i = 0; i <= 80; i++) {
-  const t = i / 80;
-  const x = 166 + t * 180;
-  const y = 368 - Math.sin(t * Math.PI * 2.15) * 20 - Math.sin(t * Math.PI) * 8;
-  SIG_PTS.push([x, y]);
-}
-
-function distToSigWave(x, y) {
-  let minD = 1e9;
-  for (let i = 0; i < SIG_PTS.length - 1; i++) {
-    const [ax, ay] = SIG_PTS[i];
-    const [bx, by] = SIG_PTS[i + 1];
-    const vx = bx - ax;
-    const vy = by - ay;
-    const l2 = vx * vx + vy * vy || 1;
-    const u = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / l2));
-    const d = Math.hypot(x - (ax + u * vx), y - (ay + u * vy));
-    if (d < minD) minD = d;
+function isInsideFileBarcodeGlyph(gx, gy) {
+  // Exact Tabler `icon-tabler-file-barcode` geometry in 0..24 viewBox space:
+  // 1. Folded corner triangle: (15, 2.586) -> (19.414, 7) -> (15, 7)
+  if (gx >= 15 && gy <= 7 && (gx - 15) <= (gy - 2.586)) {
+    return true;
   }
-  return minD;
+
+  // 2. Main page body: x in [4, 20], y in [2, 22], rounded corners r=3
+  if (sdRoundedBox(gx, gy, 12, 12, 8, 10, 3) > 0) {
+    return false;
+  }
+
+  // Top-right corner notch: remove x > 13 && y < 9, with inner fillet r=2 at (15, 7)
+  if (gx > 13 && gy < 9) {
+    if (gx >= 15 || gy <= 7) {
+      return false;
+    }
+    // Inside [13..15] x [7..9]: keep only the concave fillet outside the circle centered at (15, 7) r=2
+    if (Math.hypot(gx - 15, gy - 7) < 2) {
+      return false;
+    }
+  }
+
+  // 3. Three barcode cutouts (punched out of the filled page)
+  // Left bar: x in [7, 10], y in [12, 17], r=1
+  if (sdRoundedBox(gx, gy, 8.5, 14.5, 1.5, 2.5, 1) <= 0) return false;
+  // Middle thin bar: x in [11, 13], y in [12, 17], r=1
+  if (sdRoundedBox(gx, gy, 12, 14.5, 1.0, 2.5, 1) <= 0) return false;
+  // Right bar: x in [14, 17], y in [12, 17], r=1
+  if (sdRoundedBox(gx, gy, 15.5, 14.5, 1.5, 2.5, 1) <= 0) return false;
+
+  return true;
 }
 
 function sampleIconPixel(nx, ny, maskable) {
   // Map normalized [0..1] to 512x512 space (inset slightly for maskable safe zone)
   const scale = maskable ? 0.82 : 1.0;
-  const x = (nx - 0.5) / scale * 512 + 256;
-  const y = (ny - 0.5) / scale * 512 + 256;
+  const x = ((nx - 0.5) / scale) * 512 + 256;
+  const y = ((ny - 0.5) / scale) * 512 + 256;
 
   // 1. Background gradient (#0f172a -> #1d4ed8)
   const gradT = (nx + ny) * 0.5;
@@ -116,41 +157,13 @@ function sampleIconPixel(nx, ny, maskable) {
     }
   }
 
-  // 2. White PDF Page Sheet (120..364, 96..444) with dog-ear cut at top-right (296,96)->(364,164)
-  const dPageBox = sdRoundedBox(x, y, 242, 270, 122, 174, 26);
-  const cutPlane = (x - 296) + (96 - y); // > 0 outside the cut triangle
-  if (dPageBox <= 0 && cutPlane <= 0) {
+  // 2. Map 512x512 icon space to Tabler 0..24 viewBox (translate 88, scale 14)
+  const gx = (x - 88) / 14;
+  const gy = (y - 88) / 14;
+  if (isInsideFileBarcodeGlyph(gx, gy)) {
     r = 255;
     g = 255;
     b = 255;
-
-    // 3. Folded corner triangle (#bae6fd) inside x in [296..364], y in [96..164]
-    if (x >= 296 && y <= 164) {
-      r = 186;
-      g = 230;
-      b = 253;
-    }
-
-    // 4. Three crisp document text lines
-    if (sdRoundedBox(x, y, 244, 221, 80, 11, 11) <= 0) {
-      r = 15; g = 23; b = 42; // #0f172a
-    } else if (
-      sdRoundedBox(x, y, 256, 265, 92, 9, 9) <= 0 ||
-      sdRoundedBox(x, y, 232, 303, 68, 9, 9) <= 0
-    ) {
-      r = 100; g = 116; b = 139; // #64748b
-    }
-
-    // 5. Signature ink accent wave (#38bdf8 -> #2563eb)
-    if (x >= 150 && x <= 362 && y >= 328 && y <= 414) {
-      const dSig = distToSigWave(x, y);
-      if (dSig <= 10.5) {
-        const st = Math.max(0, Math.min(1, (x - 166) / 180));
-        r = lerp(56, 37, st);
-        g = lerp(189, 99, st);
-        b = lerp(248, 235, st);
-      }
-    }
   }
 
   return [Math.round(r), Math.round(g), Math.round(b), a];
@@ -189,14 +202,28 @@ const targets = [
   { file: 'public/icons/icon-192.png', size: 192, maskable: false },
   { file: 'public/icons/icon-512.png', size: 512, maskable: false },
   { file: 'public/icons/icon-512-maskable.png', size: 512, maskable: true },
+  { file: 'src-tauri/icons/32x32.png', size: 32, maskable: false },
+  { file: 'src-tauri/icons/128x128.png', size: 128, maskable: false },
   { file: 'src-tauri/icons/128x128@2x.png', size: 256, maskable: false },
   { file: 'src-tauri/icons/icon.png', size: 512, maskable: false },
 ];
 
+const generatedBySize = new Map();
 for (const t of targets) {
   const abs = path.resolve(process.cwd(), t.file);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   const png = renderIconPng(t.size, t.maskable);
   fs.writeFileSync(abs, png);
+  if (!t.maskable) generatedBySize.set(t.size, png);
   console.log(`Generated ${t.file} (${t.size}x${t.size}, ${(png.length / 1024).toFixed(1)} KB)`);
 }
+
+// Multi-resolution Windows ICO (32, 64, 128, 256)
+const icoEntries = [32, 64, 128, 256].map((size) => ({
+  size,
+  png: generatedBySize.get(size) || renderIconPng(size, false),
+}));
+const icoBuf = encodePngsToIco(icoEntries);
+const icoPath = path.resolve(process.cwd(), 'src-tauri/icons/icon.ico');
+fs.writeFileSync(icoPath, icoBuf);
+console.log(`Generated src-tauri/icons/icon.ico (32/64/128/256px, ${(icoBuf.length / 1024).toFixed(1)} KB)`);
