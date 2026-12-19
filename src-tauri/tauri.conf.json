@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "pullMyDesk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "com.pullmeinenfinger.pullmydesk",
   "build": {
     "beforeDevCommand": "npm.cmd run dev",
@@ -28,6 +28,12 @@
     "active": true,
     "targets": "all",
     "shortDescription": "100% Local-First PDF Editor, Document Scanner, Converter and 2D Infinite Canvas",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "offlineInstaller",
+        "silent": true
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
