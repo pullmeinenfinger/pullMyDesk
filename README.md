@@ -4,6 +4,8 @@
 
 A **100% local-first, cross-platform PDF Editor, High-Contrast Document Scanner, Office Converter, Cryptographic Signer & 2D Infinite Canvas** built for **Windows Desktop**, **Web Browser (Offline PWA)**, and **Android Mobile** using **React + TypeScript + Vite + Rust + Tauri v2**.
 
+v0.1.1 windows builds: encountered trojan warnings during downloads of "releases" bundles on edge browser. To try to mitigate this, removed the JS obscuration for bundling from config. Also removed the dependency fetching DLL for Webview2 and added Webview2 directly into the bundle and repo. Also going to use Github Actions to build to have attenuation to hopes of increasing the trustworthyness of the release files. 
+
 ## Complete Roadmap Features Implemented (Phases 1–21)
 - **Magazine & Flyer Print Layout Upgrade inside `Canvas` (`SketchCanvasStudio`):**
   - **11 Print Page Presets & Non-Printing Layout Guides (`W` Clean Preview):** One-click artboards (*A4, A4 Landscape, A5 Flyer, US Letter, A4 / Letter Facing 2-Page Spreads with center spine crease, A4 Tri-Fold 3-Panel Brochure with fold lines, A3 Poster, DL Rack Flyer, Square Promo*) featuring configurable bleed (`0–15 mm`), mirrored spread margins, `1–12` columns + gutters, modular rows, typographic baseline grid, and smart magnetic drag snapping to guides.
